@@ -1,3 +1,4 @@
+import sys
 import os
 
 from flask import Flask
@@ -7,8 +8,19 @@ db = SQLAlchemy()
 
 
 def create_app(test_config=None):
+    if getattr(sys, "frozen", False):
+        instance_path = os.path.join(
+            os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
+            "DeloVmeste"
+        )
+        os.makedirs(instance_path, exist_ok=True)
 
-    app = Flask(__name__)
+        app = Flask(
+            __name__,
+            instance_path=instance_path
+        )
+    else:
+        app = Flask(__name__)
 
     # Секретный ключ
     app.config["SECRET_KEY"] = os.environ.get(
