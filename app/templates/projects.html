@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Проекты — ДелоВместе</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="workspace">
+
+    <header class="workspace-header">
+
+        <div>
+            <h1>Мои проекты</h1>
+            <p>Управление рабочими процессами</p>
+        </div>
+
+        <a href="/" class="back-button">
+            ← Главная
+        </a>
+
+    </header>
+
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    {% if user.role == "manager" %}
+
+    <section class="project-form">
+
+        <h2>Создать новый проект</h2>
+
+        <form method="POST"
+              action="{{ url_for('workspace.create_project') }}">
+
+            <input
+                type="text"
+                name="name"
+                placeholder="Название проекта"
+                required
+            >
+
+            <textarea
+                name="description"
+                placeholder="Описание проекта"
+            ></textarea>
+
+            <button type="submit">
+                + Создать проект
+            </button>
+
+        </form>
+
+    </section>
+
+    {% endif %}
+
+
+    <section class="project-list">
+
+        <h2>Список проектов</h2>
+
+        <div class="project-grid">
+
+            {% for project in projects %}
+
+                <div class="project-card">
+
+                    <div class="project-icon">📁</div>
+
+                    <h3>{{ project.name }}</h3>
+
+                    <p>
+                        {{ project.description or "Описание отсутствует" }}
+                    </p>
+
+                    <a href="{{ url_for('workspace.project_tasks', project_id=project.id) }}">
+                        Открыть проект →
+                    </a>
+
+                </div>
+
+            {% else %}
+
+                <p>Пока проектов нет.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+</div>
+
+</body>
+</html>

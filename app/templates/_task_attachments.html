@@ -1,0 +1,56 @@
+<div class="task-attachments">
+
+    <h5>📎 Вложения</h5>
+
+    {% if task.attachments %}
+
+        <div class="attachment-list">
+
+            {% for attachment in task.attachments %}
+
+                <a
+                    href="{{ url_for(
+                        'workspace.download_task_attachment',
+                        attachment_id=attachment.id
+                    ) }}"
+                    class="attachment-link"
+                >
+                    📄 {{ attachment.original_filename }}
+                </a>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <p class="no-attachments">
+            Файлов пока нет
+        </p>
+
+    {% endif %}
+
+
+    <form
+        method="POST"
+        enctype="multipart/form-data"
+        action="{{ url_for(
+            'workspace.upload_task_attachment',
+            task_id=task.id
+        ) }}"
+        class="attachment-upload-form"
+    >
+
+        <input
+            type="file"
+            name="file"
+            required
+        >
+
+        <button type="submit">
+            Прикрепить файл
+        </button>
+
+    </form>
+
+</div>

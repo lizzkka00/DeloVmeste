@@ -1,0 +1,92 @@
+<div class="task-comments">
+
+    <h5>💬 Обсуждение</h5>
+
+    {% if task.comments %}
+
+        <div class="comment-list">
+
+            {% for comment in task.comments|sort(attribute="created_at") %}
+
+                <div class="comment-item">
+
+                    <div class="comment-header">
+
+                        <strong>
+                            👤 {{ comment.author.username }}
+                        </strong>
+
+                        <span class="comment-date">
+                            {{ comment.created_at.strftime("%d.%m.%Y %H:%M") }}
+                        </span>
+
+                    </div>
+
+                    <p class="comment-text">
+                        {{ comment.text }}
+                    </p>
+
+                    {% if comment.user_id == user.id
+                        or user.role == "admin"
+                        or (
+                            user.role == "manager"
+                            and task.project.manager_id == user.id
+                        )
+                    %}
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'workspace.delete_task_comment',
+                                comment_id=comment.id
+                            ) }}"
+                            class="comment-delete-form"
+                            onsubmit="return confirm('Удалить этот комментарий?');"
+                        >
+
+                            <button type="submit" class="comment-delete-button">
+                                Удалить
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <p class="no-comments">
+            Комментариев пока нет. Начните обсуждение!
+        </p>
+
+    {% endif %}
+
+
+    <form
+        method="POST"
+        action="{{ url_for(
+            'workspace.add_task_comment',
+            task_id=task.id
+        ) }}"
+        class="comment-form"
+    >
+
+        <textarea
+            name="text"
+            placeholder="Напишите комментарий..."
+            maxlength="2000"
+            required
+        ></textarea>
+
+        <button type="submit">
+            Отправить комментарий
+        </button>
+
+    </form>
+
+</div>

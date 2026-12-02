@@ -1,0 +1,40 @@
+# Виртуальное окружение
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyTest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Базы данных
+*.db
+*.sqlite
+*.sqlite3
+
+# Персональные настройки
+.env
+.env.*
+!.env.example
+
+# Загрузка файлов пользователей
+app/uploads/tasks/*
+
+# IDE
+.idea/
+.vscode/
+
+# Сборка EXE
+build/
+dist/
+*.spec
+
+# Системные файлы
+.DS_Store
+Thumbs.db

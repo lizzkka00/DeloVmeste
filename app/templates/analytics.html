@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Аналитика — ДелоВместе</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+<div class="workspace analytics-page">
+
+    <header class="workspace-header">
+
+        <div>
+
+            <span class="page-label">ДЕЛОВМЕСТЕ</span>
+
+            <h1>Аналитика и статистика</h1>
+
+            <p>
+                Обзор эффективности работы и состояния проектов
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('index') }}"
+           class="back-button">
+            ← На главную
+        </a>
+
+    </header>
+
+
+    <!-- ОСНОВНЫЕ ПОКАЗАТЕЛИ -->
+
+    <section class="analytics-cards">
+
+        <div class="analytics-card">
+
+            <span class="analytics-icon">📋</span>
+
+            <h3>Всего задач</h3>
+
+            <strong>{{ total_tasks }}</strong>
+
+        </div>
+
+
+        <div class="analytics-card">
+
+            <span class="analytics-icon">⏳</span>
+
+            <h3>Ожидают выполнения</h3>
+
+            <strong>{{ todo_tasks }}</strong>
+
+        </div>
+
+
+        <div class="analytics-card">
+
+            <span class="analytics-icon">⚙️</span>
+
+            <h3>В работе</h3>
+
+            <strong>{{ in_progress_tasks }}</strong>
+
+        </div>
+
+
+        <div class="analytics-card">
+
+            <span class="analytics-icon">✅</span>
+
+            <h3>Выполнено</h3>
+
+            <strong>{{ done_tasks }}</strong>
+
+        </div>
+
+
+        <div class="analytics-card">
+
+            <span class="analytics-icon">⚠️</span>
+
+            <h3>Просрочено</h3>
+
+            <strong>{{ overdue_tasks }}</strong>
+
+        </div>
+
+
+        <div class="analytics-card">
+
+            <span class="analytics-icon">📁</span>
+
+            <h3>Проектов</h3>
+
+            <strong>{{ total_projects }}</strong>
+
+        </div>
+
+    </section>
+
+
+    <!-- ПРОЦЕНТ ВЫПОЛНЕНИЯ -->
+
+    <section class="analytics-section">
+
+        <h2>Общий прогресс</h2>
+
+        <div class="progress-info">
+
+            <strong>{{ completion_rate }}%</strong>
+
+            <span>задач выполнено</span>
+
+        </div>
+
+        <div class="analytics-progress">
+
+            <div class="analytics-progress-fill"
+                 style="width: {{ completion_rate }}%">
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ПРИОРИТЕТЫ -->
+
+    <section class="analytics-section">
+
+        <h2>Распределение по приоритетам</h2>
+
+        <div class="priority-statistics">
+
+            <div class="priority-stat">
+
+                <span class="priority-dot low-dot"></span>
+
+                <span>Низкий</span>
+
+                <strong>{{ low_priority }}</strong>
+
+            </div>
+
+
+            <div class="priority-stat">
+
+                <span class="priority-dot medium-dot"></span>
+
+                <span>Средний</span>
+
+                <strong>{{ medium_priority }}</strong>
+
+            </div>
+
+
+            <div class="priority-stat">
+
+                <span class="priority-dot high-dot"></span>
+
+                <span>Высокий</span>
+
+                <strong>{{ high_priority }}</strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- СТАТИСТИКА ПРОЕКТОВ -->
+
+    <section class="analytics-section">
+
+        <h2>Прогресс проектов</h2>
+
+        {% if project_statistics %}
+
+            <div class="project-statistics">
+
+                {% for project in project_statistics %}
+
+                    <div class="project-stat-card">
+
+                        <div class="project-stat-header">
+
+                            <h3>{{ project.name }}</h3>
+
+                            <strong>{{ project.progress }}%</strong>
+
+                        </div>
+
+                        <div class="analytics-progress">
+
+                            <div class="analytics-progress-fill"
+                                 style="width: {{ project.progress }}%">
+                            </div>
+
+                        </div>
+
+                        <p>
+                            Выполнено {{ project.done }}
+                            из {{ project.total }} задач
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p class="analytics-empty">
+                Пока нет проектов для отображения.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+</body>
+</html>

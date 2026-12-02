@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Главная — ДелоВместе</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <aside class="sidebar">
+        <div class="logo">ДелоВместе</div>
+
+        <nav>
+            <a href="/" class="menu-item active">Главная</a>
+
+            {% if user.role == "admin" %}
+                <a href="/employees" class="menu-item">
+                    Сотрудники
+                </a>
+            {% endif %}
+
+            <a href="{{ url_for('workspace.projects') }}" class="menu-item">Проекты</a>
+            <a href="{{ url_for('workspace.my_tasks') }}" class="menu-item">Мои задачи</a>
+            <a href="{{ url_for('analytics.dashboard') }}" class="menu-item">Аналитика</a>
+            <a href="{{ url_for('ai.assistant') }}" class="menu-item">ИИ-помощник</a>
+
+        </nav>
+
+        <a href="{{ url_for('auth.logout') }}" class="logout">
+            Выйти из аккаунта
+        </a>
+    </aside>
+
+    <main class="main">
+
+        <header class="header">
+            <div>
+                <h1>Главная</h1>
+                <p>Панель управления рабочими процессами</p>
+            </div>
+
+            <div class="profile">
+                {{ user.username }}
+            </div>
+        </header>
+
+        <section class="welcome">
+            <h2>Добро пожаловать, {{ user.username }}!</h2>
+            <p>Рады видеть вас в системе ДелоВместе.</p>
+        </section>
+
+        <section class="cards">
+
+            <div class="card">
+                <p>Ваша роль</p>
+                <h2>
+                    {% if user.role == "admin" %}
+                        Администратор
+                    {% elif user.role == "manager" %}
+                        Менеджер
+                    {% else %}
+                        Сотрудник
+                    {% endif %}
+                </h2>
+            </div>
+
+            <div class="card">
+                <p>Ваш аккаунт</p>
+                <h2>Активен</h2>
+            </div>
+
+        </section>
+
+        {% if user.role == "admin" %}
+            <section class="admin-panel">
+                <h2>Управление системой</h2>
+
+                <p>Управляйте сотрудниками и распределяйте роли.</p>
+
+                <a href="/employees" class="admin-button">
+                    Управление сотрудниками →
+                </a>
+            </section>
+        {% endif %}
+
+    </main>
+
+</div>
+
+</body>
+</html>

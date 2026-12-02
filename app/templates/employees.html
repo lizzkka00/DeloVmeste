@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Сотрудники — ДелоВместе</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="employees-page">
+
+    <header class="employees-header">
+
+        <div>
+            <h1>Сотрудники</h1>
+            <p>Управление командой и правами доступа</p>
+        </div>
+
+        <a href="{{ url_for('index') }}" class="back-button">
+            ← На главную
+        </a>
+
+    </header>
+
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    <section class="employee-form">
+
+        <h2>Добавить сотрудника</h2>
+
+        <form method="POST"
+              action="{{ url_for('admin.create_employee') }}">
+
+            <input
+                type="text"
+                name="username"
+                placeholder="Имя сотрудника"
+                required
+            >
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Электронная почта"
+                required
+            >
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Пароль (минимум 8 символов)"
+                minlength="8"
+                required
+            >
+
+            <select name="role">
+
+                <option value="worker">Сотрудник</option>
+
+                <option value="manager">Менеджер</option>
+
+                <option value="admin">Администратор</option>
+
+            </select>
+
+            <button type="submit">
+                + Добавить сотрудника
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <section class="employee-list">
+
+        <h2>Команда ({{ users|length }})</h2>
+
+        {% for employee in users %}
+
+            <div class="employee-card">
+
+                <div class="employee-info">
+
+                    <div class="employee-avatar">
+                        {{ employee.username[0]|upper }}
+                    </div>
+
+                    <div>
+
+                        <h3>{{ employee.username }}</h3>
+
+                        <p>{{ employee.email }}</p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="employee-actions">
+
+                    <form method="POST"
+                          action="{{ url_for('admin.change_role', user_id=employee.id) }}">
+
+                        <select name="role">
+
+                            <option value="worker"
+                                {% if employee.role == "worker" %}selected{% endif %}>
+                                Сотрудник
+                            </option>
+
+                            <option value="manager"
+                                {% if employee.role == "manager" %}selected{% endif %}>
+                                Менеджер
+                            </option>
+
+                            <option value="admin"
+                                {% if employee.role == "admin" %}selected{% endif %}>
+                                Администратор
+                            </option>
+
+                        </select>
+
+                        <button type="submit" class="edit-button">
+                            Сохранить
+                        </button>
+
+                    </form>
+
+
+                    {% if employee.id != session.get("user_id") %}
+
+                        <form method="POST"
+                              action="{{ url_for('admin.delete_employee', user_id=employee.id) }}"
+                              onsubmit="return confirm('Удалить этого сотрудника?')">
+
+                            <button type="submit" class="delete-button">
+                                Удалить
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <p>Сотрудников пока нет.</p>
+
+        {% endfor %}
+
+    </section>
+
+</div>
+
+</body>
+</html>

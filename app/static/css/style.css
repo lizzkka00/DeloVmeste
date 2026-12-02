@@ -1,0 +1,1277 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #F5F6FA;
+    color: #25283B;
+}
+
+/* Страница авторизации */
+
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+
+    background: linear-gradient(
+        135deg,
+        #F5F6FA,
+        #E9E8FF
+    );
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 440px;
+
+    padding: 40px;
+
+    background: white;
+    border-radius: 22px;
+
+    box-shadow: 0 15px 50px rgba(40, 40, 80, 0.08);
+}
+
+.auth-logo {
+    color: #7065E8;
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+
+    margin-bottom: 30px;
+}
+
+.auth-container h1 {
+    text-align: center;
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.auth-subtitle {
+    text-align: center;
+    color: #85899B;
+    font-size: 14px;
+
+    margin-bottom: 30px;
+    line-height: 1.5;
+}
+
+.auth-container label {
+    display: block;
+    font-size: 14px;
+    font-weight: bold;
+
+    margin-bottom: 9px;
+}
+
+.auth-container input {
+    width: 100%;
+    height: 48px;
+
+    border: 1px solid #E2E4ED;
+    border-radius: 10px;
+
+    padding: 0 14px;
+    margin-bottom: 20px;
+
+    font-size: 14px;
+    outline: none;
+
+    transition: 0.2s;
+}
+
+.auth-container input:focus {
+    border-color: #7065E8;
+    box-shadow: 0 0 0 3px rgba(112, 101, 232, 0.12);
+}
+
+.auth-button {
+    width: 100%;
+    height: 49px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #7065E8;
+    color: white;
+
+    font-size: 15px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.auth-button:hover {
+    background: #5D52D5;
+    transform: translateY(-1px);
+}
+
+.auth-footer {
+    text-align: center;
+    color: #85899B;
+    font-size: 14px;
+
+    margin-top: 25px;
+}
+
+.auth-footer a {
+    color: #7065E8;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
+
+/* Уведомления */
+
+.message {
+    padding: 12px;
+    border-radius: 9px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.message.error {
+    background: #FFE8E8;
+    color: #C03939;
+}
+
+.message.success {
+    background: #E5F8EF;
+    color: #238653;
+}
+/* Страница сотрудников */
+
+.employees-page {
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: 45px 25px;
+}
+
+.employees-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+.employees-header h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.employees-header p {
+    color: #85899B;
+}
+
+.back-button {
+    background: white;
+    padding: 12px 18px;
+    border-radius: 10px;
+    color: #7065E8;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.employee-form,
+.employee-list {
+    background: white;
+    padding: 28px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.04);
+}
+
+.employee-form h2,
+.employee-list h2 {
+    font-size: 20px;
+    margin-bottom: 22px;
+}
+
+.employee-form form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.employee-form input,
+.employee-form select,
+.employee-actions select {
+    height: 45px;
+    border: 1px solid #E2E4ED;
+    border-radius: 9px;
+    padding: 0 12px;
+    background: white;
+}
+
+.employee-form button,
+.edit-button,
+.delete-button {
+    border: none;
+    border-radius: 9px;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.employee-form button,
+.edit-button {
+    background: #7065E8;
+    color: white;
+}
+
+.employee-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 0;
+    border-top: 1px solid #F0F0F5;
+    gap: 20px;
+}
+
+.employee-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.employee-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: #EAE8FF;
+    color: #7065E8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.employee-info h3 {
+    margin-bottom: 5px;
+}
+
+.employee-info p {
+    font-size: 13px;
+    color: #85899B;
+}
+
+.employee-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.employee-actions form {
+    display: flex;
+    gap: 8px;
+}
+
+.delete-button {
+    background: #FFE8E8;
+    color: #C03939;
+}
+
+.edit-button:hover,
+.employee-form button:hover {
+    background: #5D52D5;
+}
+
+.delete-button:hover {
+    background: #FFD6D6;
+}
+
+@media (max-width: 700px) {
+    .employees-header,
+    .employee-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .employee-form form {
+        grid-template-columns: 1fr;
+    }
+}
+/* Главная панель */
+
+.dashboard {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 250px;
+    background: #20243A;
+    padding: 30px 20px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    margin-bottom: 45px;
+}
+
+.menu-item {
+    display: block;
+    padding: 14px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    color: #B9BDD0;
+    text-decoration: none;
+}
+
+.menu-item:hover,
+.menu-item.active {
+    background: #7065E8;
+    color: white;
+}
+
+.logout {
+    margin-top: auto;
+    padding: 14px;
+    color: #B9BDD0;
+    text-decoration: none;
+}
+
+.main {
+    flex: 1;
+    padding: 40px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+.header p {
+    color: #85899B;
+    margin-top: 8px;
+}
+
+.profile {
+    background: white;
+    padding: 14px 22px;
+    border-radius: 12px;
+}
+
+.welcome {
+    background: linear-gradient(120deg, #7065E8, #4B9BE8);
+    color: white;
+    padding: 35px;
+    border-radius: 18px;
+    margin-bottom: 25px;
+}
+
+.welcome h2 {
+    margin-bottom: 12px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.card,
+.admin-panel {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
+}
+
+.card p {
+    color: #85899B;
+    margin-bottom: 12px;
+}
+
+.admin-panel {
+    margin-top: 25px;
+}
+
+.admin-panel p {
+    color: #85899B;
+    margin: 12px 0 20px;
+}
+
+.admin-button {
+    display: inline-block;
+    background: #7065E8;
+    color: white;
+    padding: 13px 20px;
+    border-radius: 10px;
+    text-decoration: none;
+}
+
+@media (max-width: 700px) {
+    .sidebar {
+        width: 180px;
+    }
+
+    .main {
+        padding: 20px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+}
+/* Рабочая область */
+
+.workspace {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 25px;
+}
+
+.workspace-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+.workspace-header h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.workspace-header p {
+    color: #85899B;
+}
+
+.project-form,
+.project-list {
+    background: white;
+    padding: 28px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.04);
+}
+
+.project-form h2,
+.project-list h2 {
+    margin-bottom: 22px;
+}
+
+.project-form form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.project-form input,
+.project-form textarea,
+.project-form select,
+.task-card select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #E2E4ED;
+    border-radius: 9px;
+    font-family: Arial, sans-serif;
+}
+
+.project-form textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.project-form button,
+.task-card button {
+    padding: 13px 18px;
+    background: #7065E8;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.project-card,
+.task-card {
+    background: white;
+    padding: 23px;
+    border: 1px solid #ECECF3;
+    border-radius: 14px;
+    margin-bottom: 15px;
+}
+
+.project-card {
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.03);
+}
+
+.project-icon {
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.project-card h3,
+.task-card h3 {
+    margin-bottom: 12px;
+}
+
+.project-card p,
+.task-card p {
+    color: #85899B;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.project-card a {
+    display: inline-block;
+    margin-top: 15px;
+    color: #7065E8;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.task-card form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 18px;
+}
+
+.back-button {
+    background: white;
+    padding: 12px 18px;
+    border-radius: 10px;
+    color: #7065E8;
+    text-decoration: none;
+}
+
+@media (max-width: 800px) {
+    .project-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 550px) {
+    .project-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .task-card form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+/* =====================================
+   KANBAN — ДЕЛОВМЕСТЕ
+===================================== */
+
+.kanban-page {
+    max-width: 1450px;
+}
+
+.page-label {
+    display: inline-block;
+    color: #7065E8;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+}
+
+
+/* Создание задач */
+
+.task-create-section {
+    border: 1px solid #ECEBFF;
+}
+
+.task-create-section form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.task-create-section input,
+.task-create-section textarea,
+.task-create-section select {
+    min-height: 46px;
+}
+
+.task-create-section textarea {
+    min-height: 70px;
+}
+
+.task-create-section button {
+    grid-column: 1 / -1;
+}
+
+
+/* Заголовок доски */
+
+.kanban-section {
+    margin-top: 35px;
+}
+
+.kanban-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.kanban-heading h2 {
+    font-size: 23px;
+    margin-bottom: 7px;
+}
+
+.kanban-heading p {
+    color: #85899B;
+    font-size: 14px;
+}
+
+.task-counter {
+    background: white;
+    padding: 12px 17px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #85899B;
+}
+
+.task-counter strong {
+    color: #7065E8;
+}
+
+
+/* Колонки */
+
+.kanban-board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.kanban-column {
+    background: #ECEEF5;
+    border-radius: 17px;
+    padding: 17px;
+    min-height: 350px;
+}
+
+.column-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.column-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.column-title h3 {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.todo-dot {
+    background: #6595ED;
+}
+
+.progress-dot {
+    background: #A18AEF;
+}
+
+.done-dot {
+    background: #53BC8A;
+}
+
+.column-count {
+    background: white;
+    color: #777B8D;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 5px 10px;
+    border-radius: 8px;
+}
+
+
+/* Область перетаскивания */
+
+.kanban-dropzone {
+    min-height: 270px;
+    border-radius: 12px;
+    padding: 2px;
+    transition: background 0.2s;
+}
+
+.kanban-dropzone.drag-over {
+    background: rgba(112, 101, 232, 0.10);
+    outline: 2px dashed #7065E8;
+}
+
+
+/* Карточки */
+
+.kanban-card {
+    background: white;
+    padding: 17px;
+    border-radius: 13px;
+    margin-bottom: 12px;
+    border: 1px solid #E9EAF1;
+    box-shadow: 0 3px 10px rgba(30, 30, 70, 0.03);
+    cursor: grab;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kanban-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(30, 30, 70, 0.08);
+}
+
+.kanban-card:active {
+    cursor: grabbing;
+}
+
+.kanban-card.dragging {
+    opacity: 0.4;
+    transform: rotate(2deg);
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 13px;
+}
+
+.kanban-card h4 {
+    font-size: 15px;
+    margin-bottom: 9px;
+    line-height: 1.4;
+}
+
+.card-description {
+    font-size: 13px;
+    color: #85899B;
+    line-height: 1.5;
+    margin-bottom: 15px;
+    overflow-wrap: anywhere;
+}
+
+
+/* Приоритеты */
+
+.priority {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.priority-high {
+    background: #FFE8E8;
+    color: #D64E58;
+}
+
+.priority-medium {
+    background: #FFF2D9;
+    color: #C18A27;
+}
+
+.priority-low {
+    background: #E4F5EC;
+    color: #38976A;
+}
+
+
+/* Исполнитель и дедлайн */
+
+.card-footer {
+    border-top: 1px solid #F0F0F5;
+    padding-top: 12px;
+    margin-bottom: 10px;
+}
+
+.card-assignee {
+    color: #74788A;
+    font-size: 12px;
+}
+
+.card-deadline {
+    font-size: 12px;
+    color: #85899B;
+}
+
+
+/* Уведомления */
+
+.kanban-notification {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    z-index: 9999;
+
+    background: #292B40;
+    color: white;
+
+    padding: 15px 22px;
+    border-radius: 12px;
+
+    font-size: 14px;
+
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+
+    animation: notificationAppear 0.25s ease;
+}
+
+.notification-error {
+    background: #C94D5A;
+}
+
+.notification-hide {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: 0.3s;
+}
+
+@keyframes notificationAppear {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* Адаптация под телефон */
+
+@media (max-width: 950px) {
+
+    .kanban-board {
+        grid-template-columns: 1fr;
+    }
+
+    .kanban-column {
+        min-height: 200px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .task-create-section form {
+        grid-template-columns: 1fr;
+    }
+
+    .task-create-section button {
+        grid-column: auto;
+    }
+
+    .kanban-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .workspace-header {
+        align-items: flex-start;
+        gap: 15px;
+        flex-direction: column;
+    }
+
+}
+/* ==================================
+   ВЛОЖЕНИЯ К ЗАДАЧАМ
+================================== */
+
+.task-attachments {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #eeeeee;
+}
+
+.task-attachments h5 {
+    font-size: 14px;
+    margin-bottom: 10px;
+    color: #34344a;
+}
+
+.attachment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 12px;
+}
+
+.attachment-link {
+    display: block;
+    padding: 8px 10px;
+    background: #f4f2ff;
+    border-radius: 8px;
+    color: #6c63c7;
+    font-size: 13px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: 0.2s;
+}
+
+.attachment-link:hover {
+    background: #e9e5ff;
+}
+
+.no-attachments {
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 10px;
+}
+
+.attachment-upload-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.attachment-upload-form input {
+    width: 100%;
+    font-size: 12px;
+}
+
+.attachment-upload-form button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: #7668d8;
+    color: white;
+    cursor: pointer;
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.attachment-upload-form button:hover {
+    background: #6254c5;
+}
+/* ==================================
+   КОММЕНТАРИИ К ЗАДАЧАМ
+================================== */
+
+.task-comments {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eeeeee;
+}
+
+.task-comments h5 {
+    font-size: 14px;
+    color: #34344a;
+    margin-bottom: 12px;
+}
+
+.comment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.comment-item {
+    padding: 10px;
+    background: #f7f6fc;
+    border-radius: 9px;
+    border-left: 3px solid #7668d8;
+}
+
+.comment-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 7px;
+}
+
+.comment-header strong {
+    font-size: 12px;
+    color: #51479c;
+}
+
+.comment-date {
+    font-size: 10px;
+    color: #999;
+}
+
+.comment-text {
+    font-size: 13px;
+    color: #444;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.no-comments {
+    color: #999;
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.comment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.comment-form textarea {
+    width: 100%;
+    min-height: 65px;
+    padding: 10px;
+    border: 1px solid #e3e0ef;
+    border-radius: 8px;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+}
+
+.comment-form textarea:focus {
+    border-color: #7668d8;
+}
+
+.comment-form button {
+    padding: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    background: #7668d8;
+    color: white;
+    cursor: pointer;
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.comment-form button:hover {
+    background: #6254c5;
+}
+
+.comment-delete-form {
+    margin-top: 7px;
+}
+
+.comment-delete-button {
+    border: none;
+    background: transparent;
+    color: #d46b6b;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 3px 0;
+}
+
+.comment-delete-button:hover {
+    color: #b83232;
+    text-decoration: underline;
+}
+/* ==================================
+   АНАЛИТИКА
+================================== */
+
+.analytics-page {
+    padding-bottom: 50px;
+}
+
+.analytics-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 30px;
+}
+
+.analytics-card {
+    padding: 22px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.04);
+}
+
+.analytics-icon {
+    font-size: 25px;
+}
+
+.analytics-card h3 {
+    margin-top: 12px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #777;
+}
+
+.analytics-card strong {
+    font-size: 30px;
+    color: #34344a;
+}
+
+.analytics-section {
+    margin-top: 28px;
+    padding: 25px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.04);
+}
+
+.analytics-section h2 {
+    margin-bottom: 20px;
+    font-size: 20px;
+    color: #34344a;
+}
+
+.progress-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.progress-info strong {
+    font-size: 30px;
+    color: #7668d8;
+}
+
+.progress-info span {
+    color: #888;
+    font-size: 14px;
+}
+
+.analytics-progress {
+    width: 100%;
+    height: 12px;
+    overflow: hidden;
+    background: #eeeaf8;
+    border-radius: 20px;
+}
+
+.analytics-progress-fill {
+    height: 100%;
+    background: #7668d8;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+.priority-statistics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+}
+
+.priority-stat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #555;
+}
+
+.priority-stat strong {
+    margin-left: 5px;
+    color: #34344a;
+}
+
+.priority-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+}
+
+.low-dot {
+    background: #55b98b;
+}
+
+.medium-dot {
+    background: #e7ae55;
+}
+
+.high-dot {
+    background: #e56b76;
+}
+
+.project-statistics {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.project-stat-card {
+    padding: 16px;
+    background: #faf9fe;
+    border-radius: 12px;
+}
+
+.project-stat-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.project-stat-header h3 {
+    font-size: 15px;
+    color: #34344a;
+}
+
+.project-stat-header strong {
+    color: #7668d8;
+}
+
+.project-stat-card p {
+    margin-top: 9px;
+    font-size: 12px;
+    color: #888;
+}
+
+.analytics-empty {
+    color: #999;
+    font-size: 14px;
+}
+
+@media (max-width: 800px) {
+
+    .analytics-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 500px) {
+
+    .analytics-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .priority-statistics {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+}

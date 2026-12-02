@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Мои задачи — ДелоВместе</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="workspace">
+
+    <header class="workspace-header">
+
+        <div>
+            <h1>Мои задачи</h1>
+            <p>Список назначенных задач</p>
+        </div>
+
+        <a href="/" class="back-button">
+            ← Главная
+        </a>
+
+    </header>
+
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    {% for task in tasks %}
+
+        <div class="task-card">
+
+            <h3>{{ task.title }}</h3>
+
+            <p>{{ task.description or "Описание отсутствует" }}</p>
+
+            <p>
+                Проект: {{ task.project.name }}
+            </p>
+
+            <p>
+                Приоритет: {{ task.priority }}
+            </p>
+
+            <p>
+                Дедлайн:
+                {{ task.deadline.strftime("%d.%m.%Y %H:%M") if task.deadline else "Не установлен" }}
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('workspace.change_task_status', task_id=task.id) }}">
+
+                <select name="status">
+
+                    <option value="todo"
+                        {% if task.status == "todo" %}selected{% endif %}>
+                        Нужно сделать
+                    </option>
+
+                    <option value="in_progress"
+                        {% if task.status == "in_progress" %}selected{% endif %}>
+                        В работе
+                    </option>
+
+                    <option value="done"
+                        {% if task.status == "done" %}selected{% endif %}>
+                        Выполнено
+                    </option>
+
+                </select>
+
+                <button type="submit">
+                    Обновить статус
+                </button>
+
+            </form>
+
+        </div>
+
+    {% else %}
+
+        <p>У вас пока нет задач.</p>
+
+    {% endfor %}
+
+</div>
+
+</body>
+</html>
