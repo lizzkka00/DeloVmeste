@@ -1,16 +1,10 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends "base.html" %}
 
-    <title>Вход — ДелоВместе</title>
+{% block title %}Вход — ДелоВместе{% endblock %}
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-</head>
+{% block body_class %}auth-page{% endblock %}
 
-<body class="auth-page">
+{% block content %}
 
 <div class="auth-container">
 
@@ -58,10 +52,11 @@
 
     <p class="auth-footer">
         Нет аккаунта?
-        <a href="{{ url_for('auth.register') }}">Зарегистрироваться</a>
+        <a href="{{ url_for('auth.register') }}">
+            Зарегистрироваться
+        </a>
     </p>
 
 </div>
 
-</body>
-</html>
+{% endblock %}

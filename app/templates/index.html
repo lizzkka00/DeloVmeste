@@ -1,46 +1,53 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends "base.html" %}
 
-    <title>Главная — ДелоВместе</title>
+{% block title %}Главная — ДелоВместе{% endblock %}
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-</head>
+{% block body_class %}dashboard-page{% endblock %}
 
-<body>
+{% block content %}
 
 <div class="dashboard">
 
     <aside class="sidebar">
+
         <div class="logo">ДелоВместе</div>
 
         <nav>
             <a href="/" class="menu-item active">Главная</a>
 
             {% if user.role == "admin" %}
-                <a href="/employees" class="menu-item">
+                <a href="{{ url_for('admin.employees') }}" class="menu-item">
                     Сотрудники
                 </a>
             {% endif %}
 
-            <a href="{{ url_for('workspace.projects') }}" class="menu-item">Проекты</a>
-            <a href="{{ url_for('workspace.my_tasks') }}" class="menu-item">Мои задачи</a>
-            <a href="{{ url_for('analytics.dashboard') }}" class="menu-item">Аналитика</a>
-            <a href="{{ url_for('ai.assistant') }}" class="menu-item">ИИ-помощник</a>
+            <a href="{{ url_for('workspace.projects') }}" class="menu-item">
+                Проекты
+            </a>
 
+            <a href="{{ url_for('workspace.my_tasks') }}" class="menu-item">
+                Мои задачи
+            </a>
+
+            <a href="{{ url_for('analytics.dashboard') }}" class="menu-item">
+                Аналитика
+            </a>
+
+            <a href="{{ url_for('ai.assistant') }}" class="menu-item">
+                ИИ-помощник
+            </a>
         </nav>
 
         <a href="{{ url_for('auth.logout') }}" class="logout">
             Выйти из аккаунта
         </a>
+
     </aside>
 
     <main class="main">
 
         <header class="header">
+
             <div>
                 <h1>Главная</h1>
                 <p>Панель управления рабочими процессами</p>
@@ -49,6 +56,7 @@
             <div class="profile">
                 {{ user.username }}
             </div>
+
         </header>
 
         <section class="welcome">
@@ -60,6 +68,7 @@
 
             <div class="card">
                 <p>Ваша роль</p>
+
                 <h2>
                     {% if user.role == "admin" %}
                         Администратор
@@ -79,20 +88,23 @@
         </section>
 
         {% if user.role == "admin" %}
+
             <section class="admin-panel">
+
                 <h2>Управление системой</h2>
 
                 <p>Управляйте сотрудниками и распределяйте роли.</p>
 
-                <a href="/employees" class="admin-button">
+                <a href="{{ url_for('admin.employees') }}" class="admin-button">
                     Управление сотрудниками →
                 </a>
+
             </section>
+
         {% endif %}
 
     </main>
 
 </div>
 
-</body>
-</html>
+{% endblock %}

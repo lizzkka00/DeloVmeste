@@ -1,16 +1,12 @@
 import os
 import uuid
 
-from flask import current_app, send_from_directory
-from werkzeug.utils import secure_filename
-
-from app.models import TaskAttachment
-
 from datetime import datetime
-
 
 from flask import (
     Blueprint,
+    current_app,
+    send_from_directory,
     render_template,
     request,
     redirect,
@@ -20,8 +16,16 @@ from flask import (
     jsonify
 )
 
+from werkzeug.utils import secure_filename
+
 from app import db
-from app.models import User, Project, Task, Comment, TaskAttachment
+from app.models import (
+    User,
+    Project,
+    Task,
+    Comment,
+    TaskAttachment
+)
 
 
 workspace = Blueprint("workspace", __name__)
@@ -71,17 +75,14 @@ def projects():
         return redirect(url_for("auth.login"))
 
     if user.role == "manager":
-
         projects_list = Project.query.filter_by(
             manager_id=user.id
         ).all()
 
     elif user.role == "admin":
-
         projects_list = Project.query.all()
 
     else:
-
         projects_list = Project.query.join(Task).filter(
             Task.assignee_id == user.id
         ).distinct().all()
@@ -106,25 +107,17 @@ def create_project():
         return redirect(url_for("auth.login"))
 
     if user.role != "manager":
-
         flash(
             "Создавать проекты могут только менеджеры",
             "error"
         )
-
         return redirect(url_for("workspace.projects"))
 
     name = request.form.get("name", "").strip()
-
-    description = request.form.get(
-        "description",
-        ""
-    ).strip()
+    description = request.form.get("description", "").strip()
 
     if not name:
-
         flash("Введите название проекта", "error")
-
         return redirect(url_for("workspace.projects"))
 
     project = Project(
@@ -156,21 +149,14 @@ def project_tasks(project_id):
     project = db.session.get(Project, project_id)
 
     if not project:
-
         flash("Проект не найден", "error")
-
         return redirect(url_for("workspace.projects"))
 
-    if user.role == "manager":
-
-        if project.manager_id != user.id:
-
-            flash("Нет доступа к проекту", "error")
-
-            return redirect(url_for("workspace.projects"))
+    if user.role == "manager" and project.manager_id != user.id:
+        flash("Нет доступа к проекту", "error")
+        return redirect(url_for("workspace.projects"))
 
     if user.role == "worker":
-
         tasks = Task.query.filter_by(
             project_id=project.id,
             assignee_id=user.id
@@ -179,7 +165,6 @@ def project_tasks(project_id):
         employees = []
 
     else:
-
         tasks = Task.query.filter_by(
             project_id=project.id
         ).all()
@@ -198,6 +183,142 @@ def project_tasks(project_id):
 
 
 # ==========================================
+# API: ПОЛУЧЕНИЕ ЗАДАЧ ПРОЕКТА
+# ==========================================
+
+@workspace.route(
+    "/api/projects/<int:project_id>/tasks",
+    methods=["GET"]
+)
+def get_project_tasks_api(project_id):
+
+    user = get_current_user()
+
+    if not user:
+        return jsonify({
+            "success": False,
+            "message": "Необходимо авторизоваться"
+        }), 401
+
+    project = db.session.get(Project, project_id)
+
+    if not project:
+        return jsonify({
+            "success": False,
+            "message": "Проект не найден"
+        }), 404
+
+    if user.role == "manager":
+
+        if project.manager_id != user.id:
+            return jsonify({
+                "success": False,
+                "message": "Нет доступа к проекту"
+            }), 403
+
+        tasks = Task.query.filter_by(
+            project_id=project.id
+        ).all()
+
+    elif user.role == "worker":
+
+        tasks = Task.query.filter_by(
+            project_id=project.id,
+            assignee_id=user.id
+        ).all()
+
+    elif user.role == "admin":
+
+        tasks = Task.query.filter_by(
+            project_id=project.id
+        ).all()
+
+    else:
+        return jsonify({
+            "success": False,
+            "message": "Нет доступа"
+        }), 403
+
+    tasks_data = []
+
+    for task in tasks:
+
+        attachments_data = []
+
+        for attachment in task.attachments:
+            attachments_data.append({
+                "id": attachment.id,
+                "original_filename": attachment.original_filename,
+                "download_url": url_for(
+                    "workspace.download_task_attachment",
+                    attachment_id=attachment.id
+                )
+            })
+
+        comments_data = []
+
+        for comment in sorted(
+            task.comments,
+            key=lambda item: item.created_at or datetime.min
+        ):
+
+            can_delete = (
+                comment.user_id == user.id
+                or user.role == "admin"
+                or (
+                    user.role == "manager"
+                    and task.project.manager_id == user.id
+                )
+            )
+
+            comments_data.append({
+                "id": comment.id,
+                "text": comment.text,
+                "author": comment.author.username,
+                "created_at": (
+                    comment.created_at.strftime("%d.%m.%Y %H:%M")
+                    if comment.created_at else ""
+                ),
+                "can_delete": can_delete,
+                "delete_url": url_for(
+                    "workspace.delete_task_comment",
+                    comment_id=comment.id
+                )
+            })
+
+        tasks_data.append({
+            "id": task.id,
+            "title": task.title,
+            "description": task.description or "",
+            "status": task.status,
+            "priority": task.priority,
+            "deadline": (
+                task.deadline.isoformat()
+                if task.deadline else None
+            ),
+            "assignee": (
+                task.assignee.username
+                if task.assignee else "Не назначен"
+            ),
+            "attachments": attachments_data,
+            "comments": comments_data,
+            "upload_url": url_for(
+                "workspace.upload_task_attachment",
+                task_id=task.id
+            ),
+            "add_comment_url": url_for(
+                "workspace.add_task_comment",
+                task_id=task.id
+            )
+        })
+
+    return jsonify({
+        "success": True,
+        "tasks": tasks_data
+    })
+
+
+# ==========================================
 # СОЗДАНИЕ ЗАДАЧИ
 # ==========================================
 
@@ -213,20 +334,16 @@ def create_task(project_id):
         return redirect(url_for("auth.login"))
 
     if user.role != "manager":
-
         flash(
             "Создавать задачи могут только менеджеры",
             "error"
         )
-
         return redirect(url_for("workspace.projects"))
 
     project = db.session.get(Project, project_id)
 
     if not project or project.manager_id != user.id:
-
         flash("Нет доступа к проекту", "error")
-
         return redirect(url_for("workspace.projects"))
 
     title = request.form.get("title", "").strip()
@@ -246,12 +363,10 @@ def create_task(project_id):
     deadline_value = request.form.get("deadline")
 
     if not title or not assignee_id:
-
         flash(
             "Заполните название и выберите исполнителя",
             "error"
         )
-
         return redirect(
             url_for(
                 "workspace.project_tasks",
@@ -263,9 +378,7 @@ def create_task(project_id):
         assignee_id = int(assignee_id)
 
     except (ValueError, TypeError):
-
         flash("Некорректный исполнитель", "error")
-
         return redirect(
             url_for(
                 "workspace.project_tasks",
@@ -276,9 +389,7 @@ def create_task(project_id):
     assignee = db.session.get(User, assignee_id)
 
     if not assignee or assignee.role != "worker":
-
         flash("Выбран некорректный исполнитель", "error")
-
         return redirect(
             url_for(
                 "workspace.project_tasks",
@@ -287,9 +398,7 @@ def create_task(project_id):
         )
 
     if priority not in ["low", "medium", "high"]:
-
         flash("Некорректный приоритет", "error")
-
         return redirect(
             url_for(
                 "workspace.project_tasks",
@@ -300,18 +409,14 @@ def create_task(project_id):
     deadline = None
 
     if deadline_value:
-
         try:
-
             deadline = datetime.strptime(
                 deadline_value,
                 "%Y-%m-%dT%H:%M"
             )
 
         except ValueError:
-
             flash("Некорректная дата", "error")
-
             return redirect(
                 url_for(
                     "workspace.project_tasks",
@@ -356,19 +461,16 @@ def my_tasks():
         return redirect(url_for("auth.login"))
 
     if user.role == "worker":
-
         tasks = Task.query.filter_by(
             assignee_id=user.id
         ).all()
 
     elif user.role == "manager":
-
         tasks = Task.query.filter_by(
             creator_id=user.id
         ).all()
 
     else:
-
         tasks = Task.query.all()
 
     return render_template(
@@ -396,15 +498,11 @@ def change_task_status(task_id):
     task = db.session.get(Task, task_id)
 
     if not task:
-
         flash("Задача не найдена", "error")
-
         return redirect(url_for("workspace.my_tasks"))
 
     if not can_access_task(user, task):
-
         flash("Нет доступа к этой задаче", "error")
-
         return redirect(url_for("workspace.my_tasks"))
 
     new_status = request.form.get("status")
@@ -416,21 +514,27 @@ def change_task_status(task_id):
     ]
 
     if new_status not in allowed_statuses:
-
         flash("Некорректный статус", "error")
-
         return redirect(url_for("workspace.my_tasks"))
 
     task.status = new_status
-
     db.session.commit()
 
     flash("Статус задачи обновлён!", "success")
 
     return redirect(url_for("workspace.my_tasks"))
 
-@workspace.route("/api/tasks/<int:task_id>/status", methods=["POST"])
+
+# ==========================================
+# API: ИЗМЕНЕНИЕ СТАТУСА ЗАДАЧИ
+# ==========================================
+
+@workspace.route(
+    "/api/tasks/<int:task_id>/status",
+    methods=["PUT"]
+)
 def update_task_status_api(task_id):
+
     user = get_current_user()
 
     if not user:
@@ -456,7 +560,11 @@ def update_task_status_api(task_id):
     data = request.get_json(silent=True) or {}
     new_status = data.get("status")
 
-    allowed_statuses = ["todo", "in_progress", "done"]
+    allowed_statuses = [
+        "todo",
+        "in_progress",
+        "done"
+    ]
 
     if new_status not in allowed_statuses:
         return jsonify({
@@ -472,6 +580,7 @@ def update_task_status_api(task_id):
         "message": "Статус успешно изменён",
         "status": task.status
     })
+
 
 # ==========================================
 # ЗАГРУЗКА ФАЙЛОВ К ЗАДАЧАМ
@@ -563,7 +672,6 @@ def upload_task_attachment(task_id):
         )
 
     extension = original_filename.rsplit(".", 1)[1].lower()
-
     stored_filename = f"{uuid.uuid4().hex}.{extension}"
 
     upload_folder = os.path.join(
@@ -663,6 +771,7 @@ def download_task_attachment(attachment_id):
         download_name=attachment.original_filename
     )
 
+
 # ==========================================
 # ДОБАВЛЕНИЕ КОММЕНТАРИЕВ К ЗАДАЧАМ
 # ==========================================
@@ -692,7 +801,6 @@ def add_task_comment(task_id):
 
     if not text:
         flash("Комментарий не может быть пустым", "error")
-
         return redirect(
             url_for(
                 "workspace.project_tasks",
@@ -701,8 +809,10 @@ def add_task_comment(task_id):
         )
 
     if len(text) > 2000:
-        flash("Комментарий слишком длинный. Максимум 2000 символов.", "error")
-
+        flash(
+            "Комментарий слишком длинный. Максимум 2000 символов.",
+            "error"
+        )
         return redirect(
             url_for(
                 "workspace.project_tasks",
@@ -756,10 +866,6 @@ def delete_task_comment(comment_id):
         flash("Нет доступа к комментарию", "error")
         return redirect(url_for("workspace.projects"))
 
-    # Автор может удалить собственный комментарий.
-    # Администратор может удалить любой комментарий.
-    # Менеджер может удалять комментарии в своих проектах.
-
     can_delete = (
         comment.user_id == user.id
         or user.role == "admin"
@@ -770,8 +876,10 @@ def delete_task_comment(comment_id):
     )
 
     if not can_delete:
-        flash("У вас нет прав на удаление этого комментария", "error")
-
+        flash(
+            "У вас нет прав на удаление этого комментария",
+            "error"
+        )
         return redirect(
             url_for(
                 "workspace.project_tasks",

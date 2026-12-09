@@ -1,29 +1,16 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="ru">
+{% block title %}{{ project.name }} — ДелоВместе{% endblock %}
 
-<head>
+{% block body_class %}workspace-page{% endblock %}
 
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>{{ project.name }} — ДелоВместе</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-</head>
-
-<body>
+{% block content %}
 
 <div class="workspace kanban-page">
 
     <header class="workspace-header">
 
         <div>
-
             <span class="page-label">РАБОЧЕЕ ПРОСТРАНСТВО</span>
 
             <h1>{{ project.name }}</h1>
@@ -31,31 +18,22 @@
             <p>
                 {{ project.description or "Управление задачами проекта" }}
             </p>
-
         </div>
 
         <a href="{{ url_for('workspace.projects') }}"
            class="back-button">
-
             ← К проектам
-
         </a>
 
     </header>
 
-
     {% with messages = get_flashed_messages(with_categories=true) %}
-
         {% for category, message in messages %}
-
             <div class="message {{ category }}">
                 {{ message }}
             </div>
-
         {% endfor %}
-
     {% endwith %}
-
 
     {% if user.role == "manager" %}
 
@@ -82,31 +60,21 @@
             <label>Исполнитель</label>
 
             <select name="assignee_id" required>
-
                 <option value="">Выберите сотрудника</option>
 
                 {% for employee in employees %}
-
                     <option value="{{ employee.id }}">
                         {{ employee.username }}
                     </option>
-
                 {% endfor %}
-
             </select>
 
             <label>Приоритет</label>
 
             <select name="priority">
-
                 <option value="low">Низкий</option>
-
-                <option value="medium" selected>
-                    Средний
-                </option>
-
+                <option value="medium" selected>Средний</option>
                 <option value="high">Высокий</option>
-
             </select>
 
             <label>Дедлайн</label>
@@ -126,25 +94,20 @@
 
     {% endif %}
 
-
     <section class="kanban-section">
 
         <div class="kanban-heading">
 
             <div>
-
                 <h2>Доска задач</h2>
-
                 <p>Перетаскивайте карточки между колонками</p>
-
             </div>
 
             <div class="task-counter">
-                Всего задач: <strong>{{ tasks|length }}</strong>
+                Всего задач: <strong>0</strong>
             </div>
 
         </div>
-
 
         <div class="kanban-board">
 
@@ -155,87 +118,18 @@
                 <div class="column-heading">
 
                     <div class="column-title">
-
                         <span class="status-dot todo-dot"></span>
-
                         <h3>Нужно сделать</h3>
-
                     </div>
 
-                    <span class="column-count"
-                          data-count="todo">0</span>
+                    <span class="column-count" data-count="todo">0</span>
 
                 </div>
 
-                <div class="kanban-dropzone"
-                     data-status="todo">
-
-                    {% for task in tasks if task.status == "todo" %}
-
-                        <article class="kanban-card"
-                                 draggable="true"
-                                 data-task-id="{{ task.id }}">
-
-                            <div class="card-top">
-
-                                <span class="priority priority-{{ task.priority }}">
-
-                                    {% if task.priority == "high" %}
-                                        Высокий приоритет
-                                    {% elif task.priority == "medium" %}
-                                        Средний приоритет
-                                    {% else %}
-                                        Низкий приоритет
-                                    {% endif %}
-
-                                </span>
-
-                            </div>
-
-                            <h4>{{ task.title }}</h4>
-
-                            <p class="card-description">
-
-                                {{ task.description or "Описание отсутствует" }}
-
-                            </p>
-
-                            <div class="card-footer">
-
-                                <span class="card-assignee">
-
-                                    👤
-
-                                    {{ task.assignee.username if task.assignee else "Не назначен" }}
-
-                                </span>
-
-                            </div>
-
-                            <div class="card-deadline">
-
-                                {% if task.deadline %}
-
-                                    📅 {{ task.deadline.strftime("%d.%m.%Y %H:%M") }}
-
-                                {% else %}
-
-                                    📅 Без дедлайна
-
-                                {% endif %}
-
-                            </div>
-                            {% include "_task_attachments.html" %}
-                            {% include "_task_comments.html" %}
-
-                        </article>
-
-                    {% endfor %}
-
+                <div class="kanban-dropzone" data-status="todo">
                 </div>
 
             </div>
-
 
             <!-- IN PROGRESS -->
 
@@ -244,87 +138,18 @@
                 <div class="column-heading">
 
                     <div class="column-title">
-
                         <span class="status-dot progress-dot"></span>
-
                         <h3>В работе</h3>
-
                     </div>
 
-                    <span class="column-count"
-                          data-count="in_progress">0</span>
+                    <span class="column-count" data-count="in_progress">0</span>
 
                 </div>
 
-                <div class="kanban-dropzone"
-                     data-status="in_progress">
-
-                    {% for task in tasks if task.status == "in_progress" %}
-
-                        <article class="kanban-card"
-                                 draggable="true"
-                                 data-task-id="{{ task.id }}">
-
-                            <div class="card-top">
-
-                                <span class="priority priority-{{ task.priority }}">
-
-                                    {% if task.priority == "high" %}
-                                        Высокий приоритет
-                                    {% elif task.priority == "medium" %}
-                                        Средний приоритет
-                                    {% else %}
-                                        Низкий приоритет
-                                    {% endif %}
-
-                                </span>
-
-                            </div>
-
-                            <h4>{{ task.title }}</h4>
-
-                            <p class="card-description">
-
-                                {{ task.description or "Описание отсутствует" }}
-
-                            </p>
-
-                            <div class="card-footer">
-
-                                <span class="card-assignee">
-
-                                    👤
-
-                                    {{ task.assignee.username if task.assignee else "Не назначен" }}
-
-                                </span>
-
-                            </div>
-
-                            <div class="card-deadline">
-
-                                {% if task.deadline %}
-
-                                    📅 {{ task.deadline.strftime("%d.%m.%Y %H:%M") }}
-
-                                {% else %}
-
-                                    📅 Без дедлайна
-
-                                {% endif %}
-
-                            </div>
-                            {% include "_task_attachments.html" %}
-                            {% include "_task_comments.html" %}
-
-                        </article>
-
-                    {% endfor %}
-
+                <div class="kanban-dropzone" data-status="in_progress">
                 </div>
 
             </div>
-
 
             <!-- DONE -->
 
@@ -333,83 +158,15 @@
                 <div class="column-heading">
 
                     <div class="column-title">
-
                         <span class="status-dot done-dot"></span>
-
                         <h3>Выполнено</h3>
-
                     </div>
 
-                    <span class="column-count"
-                          data-count="done">0</span>
+                    <span class="column-count" data-count="done">0</span>
 
                 </div>
 
-                <div class="kanban-dropzone"
-                     data-status="done">
-
-                    {% for task in tasks if task.status == "done" %}
-
-                        <article class="kanban-card"
-                                 draggable="true"
-                                 data-task-id="{{ task.id }}">
-
-                            <div class="card-top">
-
-                                <span class="priority priority-{{ task.priority }}">
-
-                                    {% if task.priority == "high" %}
-                                        Высокий приоритет
-                                    {% elif task.priority == "medium" %}
-                                        Средний приоритет
-                                    {% else %}
-                                        Низкий приоритет
-                                    {% endif %}
-
-                                </span>
-
-                            </div>
-
-                            <h4>{{ task.title }}</h4>
-
-                            <p class="card-description">
-
-                                {{ task.description or "Описание отсутствует" }}
-
-                            </p>
-
-                            <div class="card-footer">
-
-                                <span class="card-assignee">
-
-                                    👤
-
-                                    {{ task.assignee.username if task.assignee else "Не назначен" }}
-
-                                </span>
-
-                            </div>
-
-                            <div class="card-deadline">
-
-                                {% if task.deadline %}
-
-                                    📅 {{ task.deadline.strftime("%d.%m.%Y %H:%M") }}
-
-                                {% else %}
-
-                                    📅 Без дедлайна
-
-                                {% endif %}
-
-                            </div>
-                            {% include "_task_attachments.html" %}
-                            {% include "_task_comments.html" %}
-
-                        </article>
-
-                    {% endfor %}
-
+                <div class="kanban-dropzone" data-status="done">
                 </div>
 
             </div>
@@ -420,13 +177,17 @@
 
 </div>
 
+{% endblock %}
+
+
+{% block scripts %}
 
 <script>
     window.taskStatusUrlTemplate =
         "{{ url_for('workspace.update_task_status_api', task_id=0) }}";
+
+    window.projectTasksApiUrl =
+        "{{ url_for('workspace.get_project_tasks_api', project_id=project.id) }}";
 </script>
 
-<script src="{{ url_for('static', filename='js/kanban.js') }}"></script>
-
-</body>
-</html>
+{% endblock %}
