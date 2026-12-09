@@ -15,6 +15,23 @@
 <body>
 
 <div class="workspace">
+    <div style="margin-bottom: 25px;">
+    <button
+        type="button"
+        id="aiAdviceButton"
+        style="
+            background: #6c5ce7;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        "
+    >
+        ✨ Совет от ИИ
+    </button>
+</div>
 
     <header class="workspace-header">
 
@@ -97,6 +114,133 @@
     {% endfor %}
 
 </div>
+<div id="aiModal" class="ai-modal">
+    <div class="ai-modal-content">
 
+        <button
+            type="button"
+            id="closeAiModal"
+            class="ai-close"
+        >
+            ×
+        </button>
+
+        <h2>✨ Совет от ИИ</h2>
+
+        <p>
+            Анализ ваших задач и рекомендации по приоритетам.
+        </p>
+
+        <div id="aiLoading" style="display: none;">
+            <p>Нейросеть анализирует ваши задачи...</p>
+        </div>
+
+        <div id="aiAnswer" class="ai-answer"></div>
+
+        <div id="aiError" style="color: #d63031;"></div>
+
+    </div>
+</div>
+
+<style>
+    .ai-modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .ai-modal-content {
+        position: relative;
+        background: white;
+        color: #222;
+        padding: 30px;
+        border-radius: 14px;
+        width: 100%;
+        max-width: 650px;
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+
+    .ai-close {
+        position: absolute;
+        right: 15px;
+        top: 10px;
+        border: none;
+        background: none;
+        font-size: 28px;
+        cursor: pointer;
+    }
+
+    .ai-answer {
+        margin-top: 20px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+    }
+</style>
+
+<script>
+    const aiButton = document.getElementById("aiAdviceButton");
+    const aiModal = document.getElementById("aiModal");
+    const closeAiModal = document.getElementById("closeAiModal");
+
+    const aiLoading = document.getElementById("aiLoading");
+    const aiAnswer = document.getElementById("aiAnswer");
+    const aiError = document.getElementById("aiError");
+
+    aiButton.addEventListener("click", async function () {
+        aiModal.style.display = "flex";
+
+        aiLoading.style.display = "block";
+        aiAnswer.textContent = "";
+        aiError.textContent = "";
+
+        aiButton.disabled = true;
+
+        try {
+            const response = await fetch(
+                "{{ url_for('ai.task_advice') }}",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({})
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.error || "Не удалось получить рекомендации."
+                );
+            }
+
+            aiAnswer.textContent = data.answer;
+
+        } catch (error) {
+            aiError.textContent = error.message;
+
+        } finally {
+            aiLoading.style.display = "none";
+            aiButton.disabled = false;
+        }
+    });
+
+    closeAiModal.addEventListener("click", function () {
+        aiModal.style.display = "none";
+    });
+
+    aiModal.addEventListener("click", function (event) {
+        if (event.target === aiModal) {
+            aiModal.style.display = "none";
+        }
+    });
+</script>
 </body>
 </html>

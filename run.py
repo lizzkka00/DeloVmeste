@@ -1,5 +1,4 @@
 import threading
-import time
 import webbrowser
 
 from flask import render_template, session, redirect, url_for
@@ -30,16 +29,12 @@ def index():
 
 def open_browser():
     """Автоматически открывает CRM в браузере."""
-    time.sleep(2)
     webbrowser.open("http://127.0.0.1:5000")
 
 
 if __name__ == "__main__":
 
-    threading.Thread(
-        target=open_browser,
-        daemon=True
-    ).start()
+    threading.Timer(2.0, open_browser).start()
 
     app.run(
         host="127.0.0.1",

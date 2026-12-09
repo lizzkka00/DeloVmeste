@@ -5,7 +5,8 @@ from flask import (
     redirect,
     url_for,
     session,
-    flash
+    flash,
+    current_app
 )
 
 from app.repositories.users import (
@@ -44,18 +45,18 @@ def register():
             )
             return redirect(url_for("auth.register"))
 
-        existing_user = get_user_by_email(email)
-
-        if existing_user:
-            flash(
-                "Пользователь с такой почтой уже существует",
-                "error"
-            )
-            return redirect(url_for("auth.register"))
-
-        role = "admin" if count_users() == 0 else "worker"
-
         try:
+            existing_user = get_user_by_email(email)
+
+            if existing_user:
+                flash(
+                    "Пользователь с такой почтой уже существует",
+                    "error"
+                )
+                return redirect(url_for("auth.register"))
+
+            role = "admin" if count_users() == 0 else "worker"
+
             create_user_account(
                 username=username,
                 email=email,
@@ -63,7 +64,17 @@ def register():
                 role=role
             )
 
+            current_app.logger.info(
+                "Зарегистрирован новый пользователь: %s",
+                email
+            )
+
         except Exception:
+            current_app.logger.exception(
+                "Ошибка регистрации пользователя: %s",
+                email
+            )
+
             flash(
                 "Ошибка регистрации пользователя",
                 "error"
@@ -92,21 +103,43 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        user = get_user_by_email(email)
+        try:
+            user = get_user_by_email(email)
 
-        if user and user.check_password(password):
+            if user and user.check_password(password):
 
-            session.clear()
+                token = create_access_token(user)
 
-            session["user_id"] = user.id
+                session.clear()
+                session["user_id"] = user.id
+                session["api_token"] = token
 
-            token = create_access_token(user)
+                current_app.logger.info(
+                    "Успешный вход пользователя: %s",
+                    user.email
+                )
 
-            session["api_token"] = token
+                flash("Вы успешно вошли!", "success")
 
-            flash("Вы успешно вошли!", "success")
+                return redirect("/")
 
-            return redirect(url_for("index"))
+            current_app.logger.warning(
+                "Неудачная попытка входа: %s",
+                email
+            )
+
+        except Exception:
+            current_app.logger.exception(
+                "Ошибка при авторизации пользователя: %s",
+                email
+            )
+
+            flash(
+                "Ошибка авторизации. Попробуйте позже.",
+                "error"
+            )
+
+            return render_template("login.html")
 
         flash("Неверная почта или пароль", "error")
 
@@ -119,6 +152,14 @@ def login():
 
 @auth.route("/logout")
 def logout():
+
+    user_id = session.get("user_id")
+
+    if user_id:
+        current_app.logger.info(
+            "Выход пользователя с ID: %s",
+            user_id
+        )
 
     session.clear()
 

@@ -2,6 +2,7 @@ import pytest
 
 from app import create_app, db
 from app.models import User, Project, Task, Comment
+from app.security.jwt import create_access_token
 
 
 @pytest.fixture
@@ -26,6 +27,7 @@ def client(app):
 
 
 def create_user(role, email):
+
     user = User(
         username=email.split("@")[0],
         email=email,
@@ -41,6 +43,7 @@ def create_user(role, email):
 
 
 def create_project(manager):
+
     project = Project(
         name="Тестовый проект",
         description="Проект для автоматического тестирования",
@@ -54,6 +57,7 @@ def create_project(manager):
 
 
 def create_task(project, creator, assignee):
+
     task = Task(
         title="Тестовая задача",
         description="Описание тестовой задачи",
@@ -72,8 +76,19 @@ def create_task(project, creator, assignee):
 
 def login_as(client, user_id):
 
+    with client.application.app_context():
+
+        user = db.session.get(User, user_id)
+
+        assert user is not None, "Пользователь для авторизации не найден"
+
+        token = create_access_token(user)
+
     with client.session_transaction() as session:
         session["user_id"] = user_id
+        session["api_token"] = token
+
+    client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
 
 
 # =====================================
@@ -345,7 +360,7 @@ def test_worker_can_change_assigned_task_status(client, app):
 
     login_as(client, worker_id)
 
-    response = client.post(
+    response = client.put(
         f"/api/tasks/{task_id}/status",
         json={
             "status": "in_progress"
@@ -394,7 +409,7 @@ def test_worker_cannot_change_another_worker_task(client, app):
 
     login_as(client, worker2_id)
 
-    response = client.post(
+    response = client.put(
         f"/api/tasks/{task_id}/status",
         json={
             "status": "done"
@@ -437,7 +452,7 @@ def test_invalid_task_status_is_rejected(client, app):
 
     login_as(client, worker_id)
 
-    response = client.post(
+    response = client.put(
         f"/api/tasks/{task_id}/status",
         json={
             "status": "invalid_status"
@@ -449,7 +464,7 @@ def test_invalid_task_status_is_rejected(client, app):
 
 def test_status_api_requires_login(client, app):
 
-    response = client.post(
+    response = client.put(
         "/api/tasks/1/status",
         json={
             "status": "done"

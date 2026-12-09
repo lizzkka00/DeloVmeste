@@ -9,11 +9,13 @@ from flask import (
     jsonify,
     session,
     redirect,
-    url_for
+    url_for,
+    current_app
 )
 
 from app import db
 from app.models import User, Project, Task
+from app.repositories import get_tasks_for_user_by_status
 
 
 ai = Blueprint("ai", __name__)
@@ -345,4 +347,158 @@ def chat():
         return jsonify({
             "success": False,
             "error": "Не удалось получить ответ от модели."
+        }), 502
+
+@ai.route("/ai/task-advice", methods=["POST"])
+def task_advice():
+    """Анализ задач пользователя, находящихся в работе."""
+
+    user = get_current_user()
+
+    if not user:
+        return jsonify({
+            "success": False,
+            "error": "Необходимо авторизоваться."
+        }), 401
+
+    # Получаем только задачи со статусом in_progress.
+    tasks = get_tasks_for_user_by_status(user, "in_progress")
+
+    if not tasks:
+        return jsonify({
+            "success": True,
+            "answer": "У вас пока нет задач со статусом «В работе». "
+                      "Когда появятся активные задачи, я помогу "
+                      "определить приоритеты."
+        })
+
+    priority_names = {
+        "low": "Низкий",
+        "medium": "Средний",
+        "high": "Высокий"
+    }
+
+    task_lines = []
+
+    for task in tasks:
+        deadline = (
+            task.deadline.strftime("%d.%m.%Y %H:%M")
+            if task.deadline
+            else "Не установлен"
+        )
+
+        project_name = (
+            task.project.name
+            if task.project
+            else "Неизвестный проект"
+        )
+
+        task_lines.append(
+            f"""
+Название: {task.title}
+Описание: {task.description or 'Нет описания'}
+Проект: {project_name}
+Приоритет: {priority_names.get(task.priority, task.priority)}
+Срок выполнения: {deadline}
+"""
+        )
+
+    tasks_context = "\n".join(task_lines)
+
+    prompt = f"""
+Ты — ИИ-помощник CRM-системы «ДелоВместе».
+
+Проанализируй реальные задачи пользователя, которые сейчас
+находятся в работе.
+
+Пользователь: {user.username}
+Количество активных задач: {len(tasks)}
+
+ЗАДАЧИ:
+{tasks_context}
+
+ТВОЯ ЗАДАЧА:
+
+1. Определи, какие задачи лучше выполнить в первую очередь.
+2. Учитывай приоритеты и сроки выполнения.
+3. Обрати внимание на задачи без установленных сроков.
+4. Предложи разумную последовательность выполнения.
+5. Дай несколько практических рекомендаций.
+
+Отвечай на русском языке.
+Используй понятную структуру и списки.
+Не придумывай отсутствующие сроки и данные.
+Не утверждай, что задачи уже выполнены.
+Не пытайся изменять данные CRM.
+"""
+
+    try:
+        response = requests.post(
+            OLLAMA_URL,
+            json={
+                "model": MODEL_NAME,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": (
+                            "Ты полезный аналитик задач CRM. "
+                            "Отвечай только на основании "
+                            "переданных данных."
+                        )
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                "stream": False
+            },
+            timeout=(10, 180)
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        answer = result.get("message", {}).get("content", "").strip()
+
+        if not answer:
+            raise ValueError("Модель вернула пустой ответ.")
+
+        return jsonify({
+            "success": True,
+            "answer": answer
+        })
+
+    except requests.exceptions.ConnectionError:
+        return jsonify({
+            "success": False,
+            "error": "Не удалось подключиться к Ollama. "
+                     "Проверьте, запущена ли Ollama."
+        }), 503
+
+    except requests.exceptions.Timeout:
+        return jsonify({
+            "success": False,
+            "error": "ИИ отвечает слишком долго. Попробуйте ещё раз."
+        }), 504
+
+    except requests.exceptions.RequestException:
+        current_app.logger.exception(
+            "Ошибка обращения к Ollama при анализе задач"
+        )
+
+        return jsonify({
+            "success": False,
+            "error": "Ошибка при обращении к ИИ."
+        }), 502
+
+    except (ValueError, KeyError):
+        current_app.logger.exception(
+            "Не удалось обработать ответ Ollama"
+        )
+
+        return jsonify({
+            "success": False,
+            "error": "Не удалось обработать ответ нейросети."
         }), 502

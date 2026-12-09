@@ -3,6 +3,8 @@ import uuid
 
 from datetime import datetime
 
+from threading import Thread
+
 from flask import (
     Blueprint,
     current_app,
@@ -54,6 +56,62 @@ from app.security.jwt import token_required
 
 
 workspace = Blueprint("workspace", __name__)
+
+def send_task_notification(
+    app,
+    event,
+    task_title,
+    recipient,
+    actor,
+    status=None
+):
+    """Фоновая запись уведомления в лог приложения."""
+
+    with app.app_context():
+        try:
+            message = (
+                f"Уведомление: {event}. "
+                f"Задача: '{task_title}'. "
+                f"Получатель: {recipient}. "
+                f"Действие выполнил: {actor}."
+            )
+
+            if status:
+                message += f" Новый статус: {status}."
+
+            app.logger.info(message)
+
+        except Exception:
+            app.logger.exception(
+                "Ошибка отправки фонового уведомления"
+            )
+
+
+def start_task_notification(
+    event,
+    task_title,
+    recipient,
+    actor,
+    status=None
+):
+    """Запускает уведомление в отдельном потоке."""
+
+    app = current_app._get_current_object()
+
+    thread = Thread(
+        target=send_task_notification,
+        args=(
+            app,
+            event,
+            task_title,
+            recipient,
+            actor,
+            status
+        ),
+        daemon=True
+    )
+
+    thread.start()
 
 
 # ==========================================
@@ -403,6 +461,13 @@ def create_task(project_id):
 
     repository_create_task(task)
 
+    start_task_notification(
+        event="создание задачи",
+        task_title=task.title,
+        recipient=assignee.username,
+        actor=user.username
+    )
+
     flash("Задача успешно создана!", "success")
 
     return redirect(
@@ -465,6 +530,18 @@ def change_task_status(task_id):
     task.status = new_status
     update_task(task)
 
+    start_task_notification(
+        event="изменение статуса задачи",
+        task_title=task.title,
+        recipient=(
+            task.assignee.username
+            if task.assignee
+            else "Не назначен"
+        ),
+        actor=user.username,
+        status=new_status
+    )
+
     flash("Статус задачи обновлён!", "success")
 
     return redirect(url_for("workspace.my_tasks"))
@@ -509,6 +586,18 @@ def update_task_status_api(task_id):
 
     task.status = new_status
     update_task(task)
+    
+    start_task_notification(
+        event="изменение статуса задачи через API",
+        task_title=task.title,
+        recipient=(
+            task.assignee.username
+            if task.assignee
+            else "Не назначен"
+        ),
+        actor=user.username,
+        status=new_status
+    )
 
     return jsonify({
         "success": True,
