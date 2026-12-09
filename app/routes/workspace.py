@@ -13,19 +13,44 @@ from flask import (
     url_for,
     flash,
     session,
-    jsonify
+    jsonify,
+    g
 )
 
 from werkzeug.utils import secure_filename
 
 from app import db
+
 from app.models import (
-    User,
     Project,
     Task,
     Comment,
     TaskAttachment
 )
+
+from app.repositories import (
+    get_user_by_id,
+    get_project_by_id,
+    get_projects_for_user,
+    get_task_by_id,
+    get_tasks_for_project,
+    get_tasks_for_user,
+    get_all_users,
+    user_has_tasks_in_project,
+    create_task as repository_create_task,
+    update_task,
+    get_comment_by_id,
+    create_comment,
+    delete_comment,
+    get_attachment_by_id,
+    create_attachment
+)
+
+from app.repositories.projects import (
+    create_project as repository_create_project
+)
+
+from app.security.jwt import token_required
 
 
 workspace = Blueprint("workspace", __name__)
@@ -41,7 +66,7 @@ def get_current_user():
     if not user_id:
         return None
 
-    return db.session.get(User, user_id)
+    return get_user_by_id(user_id)
 
 
 # ==========================================
@@ -49,6 +74,8 @@ def get_current_user():
 # ==========================================
 
 def can_access_task(user, task):
+    if not user or not task:
+        return False
 
     if user.role == "admin":
         return True
@@ -62,30 +89,37 @@ def can_access_task(user, task):
     return False
 
 
+def can_access_project(user, project):
+    if not user or not project:
+        return False
+
+    if user.role == "admin":
+        return True
+
+    if user.role == "manager":
+        return project.manager_id == user.id
+
+    if user.role == "worker":
+        return user_has_tasks_in_project(
+            user.id,
+            project.id
+        )
+
+    return False
+
+
 # ==========================================
 # СПИСОК ПРОЕКТОВ
 # ==========================================
 
 @workspace.route("/projects")
 def projects():
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    if user.role == "manager":
-        projects_list = Project.query.filter_by(
-            manager_id=user.id
-        ).all()
-
-    elif user.role == "admin":
-        projects_list = Project.query.all()
-
-    else:
-        projects_list = Project.query.join(Task).filter(
-            Task.assignee_id == user.id
-        ).distinct().all()
+    projects_list = get_projects_for_user(user)
 
     return render_template(
         "projects.html",
@@ -100,17 +134,13 @@ def projects():
 
 @workspace.route("/projects/create", methods=["POST"])
 def create_project():
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
     if user.role != "manager":
-        flash(
-            "Создавать проекты могут только менеджеры",
-            "error"
-        )
+        flash("Создавать проекты могут только менеджеры", "error")
         return redirect(url_for("workspace.projects"))
 
     name = request.form.get("name", "").strip()
@@ -126,8 +156,7 @@ def create_project():
         manager_id=user.id
     )
 
-    db.session.add(project)
-    db.session.commit()
+    repository_create_project(project)
 
     flash("Проект успешно создан!", "success")
 
@@ -140,38 +169,34 @@ def create_project():
 
 @workspace.route("/projects/<int:project_id>/tasks")
 def project_tasks(project_id):
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    project = db.session.get(Project, project_id)
+    project = get_project_by_id(project_id)
 
     if not project:
         flash("Проект не найден", "error")
         return redirect(url_for("workspace.projects"))
 
-    if user.role == "manager" and project.manager_id != user.id:
+    if not can_access_project(user, project):
         flash("Нет доступа к проекту", "error")
         return redirect(url_for("workspace.projects"))
 
     if user.role == "worker":
-        tasks = Task.query.filter_by(
-            project_id=project.id,
+        tasks = get_tasks_for_project(
+            project.id,
             assignee_id=user.id
-        ).all()
-
+        )
         employees = []
-
     else:
-        tasks = Task.query.filter_by(
-            project_id=project.id
-        ).all()
-
-        employees = User.query.filter_by(
-            role="worker"
-        ).all()
+        tasks = get_tasks_for_project(project.id)
+        employees = [
+            employee
+            for employee in get_all_users()
+            if employee.role == "worker"
+        ]
 
     return render_template(
         "project_tasks.html",
@@ -190,17 +215,11 @@ def project_tasks(project_id):
     "/api/projects/<int:project_id>/tasks",
     methods=["GET"]
 )
+@token_required
 def get_project_tasks_api(project_id):
+    user = g.jwt_user
 
-    user = get_current_user()
-
-    if not user:
-        return jsonify({
-            "success": False,
-            "message": "Необходимо авторизоваться"
-        }), 401
-
-    project = db.session.get(Project, project_id)
+    project = get_project_by_id(project_id)
 
     if not project:
         return jsonify({
@@ -208,41 +227,23 @@ def get_project_tasks_api(project_id):
             "message": "Проект не найден"
         }), 404
 
-    if user.role == "manager":
-
-        if project.manager_id != user.id:
-            return jsonify({
-                "success": False,
-                "message": "Нет доступа к проекту"
-            }), 403
-
-        tasks = Task.query.filter_by(
-            project_id=project.id
-        ).all()
-
-    elif user.role == "worker":
-
-        tasks = Task.query.filter_by(
-            project_id=project.id,
-            assignee_id=user.id
-        ).all()
-
-    elif user.role == "admin":
-
-        tasks = Task.query.filter_by(
-            project_id=project.id
-        ).all()
-
-    else:
+    if not can_access_project(user, project):
         return jsonify({
             "success": False,
-            "message": "Нет доступа"
+            "message": "Нет доступа к проекту"
         }), 403
+
+    if user.role == "worker":
+        tasks = get_tasks_for_project(
+            project.id,
+            assignee_id=user.id
+        )
+    else:
+        tasks = get_tasks_for_project(project.id)
 
     tasks_data = []
 
     for task in tasks:
-
         attachments_data = []
 
         for attachment in task.attachments:
@@ -261,7 +262,6 @@ def get_project_tasks_api(project_id):
             task.comments,
             key=lambda item: item.created_at or datetime.min
         ):
-
             can_delete = (
                 comment.user_id == user.id
                 or user.role == "admin"
@@ -327,83 +327,53 @@ def get_project_tasks_api(project_id):
     methods=["POST"]
 )
 def create_task(project_id):
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
     if user.role != "manager":
-        flash(
-            "Создавать задачи могут только менеджеры",
-            "error"
-        )
+        flash("Создавать задачи могут только менеджеры", "error")
         return redirect(url_for("workspace.projects"))
 
-    project = db.session.get(Project, project_id)
+    project = get_project_by_id(project_id)
 
     if not project or project.manager_id != user.id:
         flash("Нет доступа к проекту", "error")
         return redirect(url_for("workspace.projects"))
 
     title = request.form.get("title", "").strip()
-
-    description = request.form.get(
-        "description",
-        ""
-    ).strip()
-
+    description = request.form.get("description", "").strip()
     assignee_id = request.form.get("assignee_id")
-
-    priority = request.form.get(
-        "priority",
-        "medium"
-    )
-
+    priority = request.form.get("priority", "medium")
     deadline_value = request.form.get("deadline")
 
     if not title or not assignee_id:
-        flash(
-            "Заполните название и выберите исполнителя",
-            "error"
-        )
+        flash("Заполните название и выберите исполнителя", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=project.id
-            )
+            url_for("workspace.project_tasks", project_id=project.id)
         )
 
     try:
         assignee_id = int(assignee_id)
-
     except (ValueError, TypeError):
         flash("Некорректный исполнитель", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=project.id
-            )
+            url_for("workspace.project_tasks", project_id=project.id)
         )
 
-    assignee = db.session.get(User, assignee_id)
+    assignee = get_user_by_id(assignee_id)
 
     if not assignee or assignee.role != "worker":
         flash("Выбран некорректный исполнитель", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=project.id
-            )
+            url_for("workspace.project_tasks", project_id=project.id)
         )
 
     if priority not in ["low", "medium", "high"]:
         flash("Некорректный приоритет", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=project.id
-            )
+            url_for("workspace.project_tasks", project_id=project.id)
         )
 
     deadline = None
@@ -414,14 +384,10 @@ def create_task(project_id):
                 deadline_value,
                 "%Y-%m-%dT%H:%M"
             )
-
         except ValueError:
             flash("Некорректная дата", "error")
             return redirect(
-                url_for(
-                    "workspace.project_tasks",
-                    project_id=project.id
-                )
+                url_for("workspace.project_tasks", project_id=project.id)
             )
 
     task = Task(
@@ -435,16 +401,12 @@ def create_task(project_id):
         status="todo"
     )
 
-    db.session.add(task)
-    db.session.commit()
+    repository_create_task(task)
 
     flash("Задача успешно создана!", "success")
 
     return redirect(
-        url_for(
-            "workspace.project_tasks",
-            project_id=project.id
-        )
+        url_for("workspace.project_tasks", project_id=project.id)
     )
 
 
@@ -454,24 +416,12 @@ def create_task(project_id):
 
 @workspace.route("/my-tasks")
 def my_tasks():
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    if user.role == "worker":
-        tasks = Task.query.filter_by(
-            assignee_id=user.id
-        ).all()
-
-    elif user.role == "manager":
-        tasks = Task.query.filter_by(
-            creator_id=user.id
-        ).all()
-
-    else:
-        tasks = Task.query.all()
+    tasks = get_tasks_for_user(user)
 
     return render_template(
         "my_tasks.html",
@@ -489,13 +439,12 @@ def my_tasks():
     methods=["POST"]
 )
 def change_task_status(task_id):
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    task = db.session.get(Task, task_id)
+    task = get_task_by_id(task_id)
 
     if not task:
         flash("Задача не найдена", "error")
@@ -507,18 +456,14 @@ def change_task_status(task_id):
 
     new_status = request.form.get("status")
 
-    allowed_statuses = [
-        "todo",
-        "in_progress",
-        "done"
-    ]
+    allowed_statuses = ["todo", "in_progress", "done"]
 
     if new_status not in allowed_statuses:
         flash("Некорректный статус", "error")
         return redirect(url_for("workspace.my_tasks"))
 
     task.status = new_status
-    db.session.commit()
+    update_task(task)
 
     flash("Статус задачи обновлён!", "success")
 
@@ -533,17 +478,11 @@ def change_task_status(task_id):
     "/api/tasks/<int:task_id>/status",
     methods=["PUT"]
 )
+@token_required
 def update_task_status_api(task_id):
+    user = g.jwt_user
 
-    user = get_current_user()
-
-    if not user:
-        return jsonify({
-            "success": False,
-            "message": "Необходимо авторизоваться"
-        }), 401
-
-    task = db.session.get(Task, task_id)
+    task = get_task_by_id(task_id)
 
     if not task:
         return jsonify({
@@ -560,11 +499,7 @@ def update_task_status_api(task_id):
     data = request.get_json(silent=True) or {}
     new_status = data.get("status")
 
-    allowed_statuses = [
-        "todo",
-        "in_progress",
-        "done"
-    ]
+    allowed_statuses = ["todo", "in_progress", "done"]
 
     if new_status not in allowed_statuses:
         return jsonify({
@@ -573,7 +508,7 @@ def update_task_status_api(task_id):
         }), 400
 
     task.status = new_status
-    db.session.commit()
+    update_task(task)
 
     return jsonify({
         "success": True,
@@ -603,7 +538,6 @@ ALLOWED_EXTENSIONS = {
 
 
 def allowed_file(filename):
-
     return (
         "." in filename
         and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -615,13 +549,12 @@ def allowed_file(filename):
     methods=["POST"]
 )
 def upload_task_attachment(task_id):
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    task = db.session.get(Task, task_id)
+    task = get_task_by_id(task_id)
 
     if not task:
         flash("Задача не найдена", "error")
@@ -634,10 +567,7 @@ def upload_task_attachment(task_id):
     if "file" not in request.files:
         flash("Файл не выбран", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     file = request.files["file"]
@@ -645,19 +575,13 @@ def upload_task_attachment(task_id):
     if file.filename == "":
         flash("Выберите файл", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     if not allowed_file(file.filename):
         flash("Формат файла не поддерживается", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     original_filename = secure_filename(file.filename)
@@ -665,10 +589,7 @@ def upload_task_attachment(task_id):
     if not original_filename:
         flash("Некорректное имя файла", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     extension = original_filename.rsplit(".", 1)[1].lower()
@@ -682,23 +603,19 @@ def upload_task_attachment(task_id):
 
     os.makedirs(upload_folder, exist_ok=True)
 
-    file_path = os.path.join(
-        upload_folder,
-        stored_filename
-    )
-
-    file.save(file_path)
-
-    attachment = TaskAttachment(
-        original_filename=original_filename,
-        stored_filename=stored_filename,
-        task_id=task.id,
-        user_id=user.id
-    )
+    file_path = os.path.join(upload_folder, stored_filename)
 
     try:
-        db.session.add(attachment)
-        db.session.commit()
+        file.save(file_path)
+
+        attachment = TaskAttachment(
+            original_filename=original_filename,
+            stored_filename=stored_filename,
+            task_id=task.id,
+            user_id=user.id
+        )
+
+        create_attachment(attachment)
 
     except Exception:
         db.session.rollback()
@@ -706,26 +623,18 @@ def upload_task_attachment(task_id):
         if os.path.exists(file_path):
             os.remove(file_path)
 
-        current_app.logger.exception(
-            "Ошибка сохранения вложения"
-        )
+        current_app.logger.exception("Ошибка сохранения вложения")
 
         flash("Не удалось сохранить файл", "error")
 
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     flash("Файл успешно прикреплён!", "success")
 
     return redirect(
-        url_for(
-            "workspace.project_tasks",
-            project_id=task.project_id
-        )
+        url_for("workspace.project_tasks", project_id=task.project_id)
     )
 
 
@@ -737,16 +646,12 @@ def upload_task_attachment(task_id):
     "/attachments/<int:attachment_id>/download"
 )
 def download_task_attachment(attachment_id):
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    attachment = db.session.get(
-        TaskAttachment,
-        attachment_id
-    )
+    attachment = get_attachment_by_id(attachment_id)
 
     if not attachment:
         flash("Файл не найден", "error")
@@ -763,6 +668,14 @@ def download_task_attachment(attachment_id):
         "uploads",
         "tasks"
     )
+
+    if not os.path.isfile(
+        os.path.join(upload_folder, attachment.stored_filename)
+    ):
+        flash("Файл отсутствует на сервере", "error")
+        return redirect(
+            url_for("workspace.project_tasks", project_id=task.project_id)
+        )
 
     return send_from_directory(
         upload_folder,
@@ -781,13 +694,12 @@ def download_task_attachment(attachment_id):
     methods=["POST"]
 )
 def add_task_comment(task_id):
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    task = db.session.get(Task, task_id)
+    task = get_task_by_id(task_id)
 
     if not task:
         flash("Задача не найдена", "error")
@@ -802,10 +714,7 @@ def add_task_comment(task_id):
     if not text:
         flash("Комментарий не может быть пустым", "error")
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     if len(text) > 2000:
@@ -814,10 +723,7 @@ def add_task_comment(task_id):
             "error"
         )
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     comment = Comment(
@@ -826,16 +732,23 @@ def add_task_comment(task_id):
         user_id=user.id
     )
 
-    db.session.add(comment)
-    db.session.commit()
+    try:
+        create_comment(comment)
+
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Ошибка добавления комментария")
+
+        flash("Не удалось добавить комментарий", "error")
+
+        return redirect(
+            url_for("workspace.project_tasks", project_id=task.project_id)
+        )
 
     flash("Комментарий успешно добавлен!", "success")
 
     return redirect(
-        url_for(
-            "workspace.project_tasks",
-            project_id=task.project_id
-        )
+        url_for("workspace.project_tasks", project_id=task.project_id)
     )
 
 
@@ -848,13 +761,12 @@ def add_task_comment(task_id):
     methods=["POST"]
 )
 def delete_task_comment(comment_id):
-
     user = get_current_user()
 
     if not user:
         return redirect(url_for("auth.login"))
 
-    comment = db.session.get(Comment, comment_id)
+    comment = get_comment_by_id(comment_id)
 
     if not comment:
         flash("Комментарий не найден", "error")
@@ -881,22 +793,26 @@ def delete_task_comment(comment_id):
             "error"
         )
         return redirect(
-            url_for(
-                "workspace.project_tasks",
-                project_id=task.project_id
-            )
+            url_for("workspace.project_tasks", project_id=task.project_id)
         )
 
     project_id = task.project_id
 
-    db.session.delete(comment)
-    db.session.commit()
+    try:
+        delete_comment(comment)
+
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Ошибка удаления комментария")
+
+        flash("Не удалось удалить комментарий", "error")
+
+        return redirect(
+            url_for("workspace.project_tasks", project_id=project_id)
+        )
 
     flash("Комментарий удалён", "success")
 
     return redirect(
-        url_for(
-            "workspace.project_tasks",
-            project_id=project_id
-        )
+        url_for("workspace.project_tasks", project_id=project_id)
     )

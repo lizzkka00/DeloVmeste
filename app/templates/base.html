@@ -16,6 +16,12 @@
 
     {% block content %}{% endblock %}
 
+    <!-- Передача JWT-токена из Flask в JavaScript -->
+    <script>
+        window.apiToken = {{ session.get("api_token", "") | tojson }};
+    </script>
+
+    <!-- JavaScript приложения -->
     <script src="{{ url_for('static', filename='js/kanban.js') }}" defer></script>
 
     {% block scripts %}{% endblock %}

@@ -8,14 +8,22 @@ from flask import (
     flash
 )
 
-from app import db
-from app.models import User
+from app.repositories.users import (
+    get_user_by_email,
+    count_users,
+    create_user_account
+)
+
+from app.security.jwt import create_access_token
 
 
 auth = Blueprint("auth", __name__)
 
 
-# Регистрация
+# ==========================================
+# РЕГИСТРАЦИЯ
+# ==========================================
+
 @auth.route("/register", methods=["GET", "POST"])
 def register():
 
@@ -25,49 +33,57 @@ def register():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        # Проверяем заполнение полей
         if not username or not email or not password:
             flash("Заполните все поля", "error")
             return redirect(url_for("auth.register"))
 
-        # Проверяем длину пароля
         if len(password) < 8:
-            flash("Пароль должен содержать минимум 8 символов", "error")
+            flash(
+                "Пароль должен содержать минимум 8 символов",
+                "error"
+            )
             return redirect(url_for("auth.register"))
 
-        # Проверяем существование пользователя
-        existing_user = User.query.filter_by(email=email).first()
+        existing_user = get_user_by_email(email)
 
         if existing_user:
-            flash("Пользователь с такой почтой уже существует", "error")
+            flash(
+                "Пользователь с такой почтой уже существует",
+                "error"
+            )
             return redirect(url_for("auth.register"))
 
-        # Первый пользователь становится администратором
-        if User.query.count() == 0:
-            role = "admin"
-        else:
-            role = "worker"
+        role = "admin" if count_users() == 0 else "worker"
 
-        # Создаём пользователя
-        user = User(
-            username=username,
-            email=email,
-            role=role
+        try:
+            create_user_account(
+                username=username,
+                email=email,
+                password=password,
+                role=role
+            )
+
+        except Exception:
+            flash(
+                "Ошибка регистрации пользователя",
+                "error"
+            )
+            return redirect(url_for("auth.register"))
+
+        flash(
+            "Регистрация прошла успешно! Теперь войдите.",
+            "success"
         )
-
-        user.set_password(password)
-
-        db.session.add(user)
-        db.session.commit()
-
-        flash("Регистрация прошла успешно! Теперь войдите.", "success")
 
         return redirect(url_for("auth.login"))
 
     return render_template("register.html")
 
 
-# Авторизация
+# ==========================================
+# АВТОРИЗАЦИЯ
+# ==========================================
+
 @auth.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -76,12 +92,17 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        user = User.query.filter_by(email=email).first()
+        user = get_user_by_email(email)
 
         if user and user.check_password(password):
 
             session.clear()
+
             session["user_id"] = user.id
+
+            token = create_access_token(user)
+
+            session["api_token"] = token
 
             flash("Вы успешно вошли!", "success")
 
@@ -92,7 +113,10 @@ def login():
     return render_template("login.html")
 
 
-# Выход из аккаунта
+# ==========================================
+# ВЫХОД
+# ==========================================
+
 @auth.route("/logout")
 def logout():
 

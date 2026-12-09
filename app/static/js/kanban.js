@@ -12,6 +12,25 @@ document.addEventListener("DOMContentLoaded", function () {
     let originalNextSibling = null;
 
     // ==================================
+    // ПРОВЕРКА НАСТРОЕК API
+    // ==================================
+
+    function getAuthHeaders(additionalHeaders = {}) {
+        const headers = {
+            "Accept": "application/json",
+            ...additionalHeaders
+        };
+
+        const token = window.apiToken;
+
+        if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+        }
+
+        return headers;
+    }
+
+    // ==================================
     // СЧЁТЧИКИ ЗАДАЧ
     // ==================================
 
@@ -77,10 +96,40 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // ==================================
+    // ОБРАБОТКА ОТВЕТА API
+    // ==================================
+
+    async function parseApiResponse(response) {
+        const contentType = response.headers.get("content-type") || "";
+
+        if (!contentType.includes("application/json")) {
+            throw new Error(
+                `Сервер вернул неожиданный ответ (HTTP ${response.status}).`
+            );
+        }
+
+        const result = await response.json();
+
+        if (!response.ok || result.success === false) {
+            throw new Error(
+                result.message ||
+                result.error ||
+                `Ошибка сервера: ${response.status}`
+            );
+        }
+
+        return result;
+    }
+
+    // ==================================
     // URL ИЗМЕНЕНИЯ СТАТУСА
     // ==================================
 
     function getStatusUrl(taskId) {
+        if (!window.taskStatusUrlTemplate) {
+            throw new Error("Не указан URL изменения статуса задачи");
+        }
+
         return window.taskStatusUrlTemplate.replace(
             "/0/status",
             `/${taskId}/status`
@@ -145,33 +194,35 @@ document.addEventListener("DOMContentLoaded", function () {
 
         container.appendChild(list);
 
-        const form = createElement(
-            "form",
-            "attachment-upload-form"
-        );
+        if (task.upload_url) {
+            const form = createElement(
+                "form",
+                "attachment-upload-form"
+            );
 
-        form.method = "POST";
-        form.enctype = "multipart/form-data";
-        form.action = task.upload_url;
+            form.method = "POST";
+            form.enctype = "multipart/form-data";
+            form.action = task.upload_url;
 
-        const input = createElement("input");
+            const input = createElement("input");
 
-        input.type = "file";
-        input.name = "file";
-        input.required = true;
+            input.type = "file";
+            input.name = "file";
+            input.required = true;
 
-        const button = createElement(
-            "button",
-            "",
-            "Прикрепить файл"
-        );
+            const button = createElement(
+                "button",
+                "",
+                "Прикрепить файл"
+            );
 
-        button.type = "submit";
+            button.type = "submit";
 
-        form.appendChild(input);
-        form.appendChild(button);
+            form.appendChild(input);
+            form.appendChild(button);
 
-        container.appendChild(form);
+            container.appendChild(form);
+        }
 
         return container;
     }
@@ -230,7 +281,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     )
                 );
 
-                if (comment.can_delete) {
+                if (comment.can_delete && comment.delete_url) {
                     const deleteForm = createElement(
                         "form",
                         "comment-delete-form"
@@ -271,33 +322,35 @@ document.addEventListener("DOMContentLoaded", function () {
 
         container.appendChild(list);
 
-        const form = createElement(
-            "form",
-            "comment-form"
-        );
+        if (task.add_comment_url) {
+            const form = createElement(
+                "form",
+                "comment-form"
+            );
 
-        form.method = "POST";
-        form.action = task.add_comment_url;
+            form.method = "POST";
+            form.action = task.add_comment_url;
 
-        const textarea = createElement("textarea");
+            const textarea = createElement("textarea");
 
-        textarea.name = "text";
-        textarea.placeholder = "Напишите комментарий...";
-        textarea.maxLength = 2000;
-        textarea.required = true;
+            textarea.name = "text";
+            textarea.placeholder = "Напишите комментарий...";
+            textarea.maxLength = 2000;
+            textarea.required = true;
 
-        const button = createElement(
-            "button",
-            "",
-            "Отправить комментарий"
-        );
+            const button = createElement(
+                "button",
+                "",
+                "Отправить комментарий"
+            );
 
-        button.type = "submit";
+            button.type = "submit";
 
-        form.appendChild(textarea);
-        form.appendChild(button);
+            form.appendChild(textarea);
+            form.appendChild(button);
 
-        container.appendChild(form);
+            container.appendChild(form);
+        }
 
         return container;
     }
@@ -456,10 +509,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
 
-        // ==================================
-        // ОТПУСКАНИЕ КАРТОЧКИ
-        // ==================================
-
         zone.addEventListener("drop", async function (event) {
             event.preventDefault();
 
@@ -483,7 +532,6 @@ document.addEventListener("DOMContentLoaded", function () {
             const previousNextSibling = originalNextSibling;
 
             zone.appendChild(card);
-
             card.dataset.status = newStatus;
 
             updateCounters();
@@ -493,10 +541,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     getStatusUrl(taskId),
                     {
                         method: "PUT",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json"
-                        },
+                        headers: getAuthHeaders({
+                            "Content-Type": "application/json"
+                        }),
                         credentials: "same-origin",
                         body: JSON.stringify({
                             status: newStatus
@@ -504,15 +551,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 );
 
-                const result = await response.json();
+                const result = await parseApiResponse(response);
 
-                if (!response.ok || !result.success) {
-                    throw new Error(
-                        result.message || "Не удалось сохранить статус"
-                    );
-                }
-
-                showNotification("Задача успешно перемещена!");
+                showNotification(
+                    result.message || "Задача успешно перемещена!"
+                );
 
             } catch (error) {
                 console.error("Ошибка перемещения:", error);
@@ -548,6 +591,7 @@ document.addEventListener("DOMContentLoaded", function () {
     async function loadTasks() {
         if (!window.projectTasksApiUrl) {
             console.error("Не указан URL для загрузки задач");
+            showNotification("Не указан URL загрузки задач", true);
             return;
         }
 
@@ -556,29 +600,23 @@ document.addEventListener("DOMContentLoaded", function () {
                 window.projectTasksApiUrl,
                 {
                     method: "GET",
-                    headers: {
-                        "Accept": "application/json"
-                    },
+                    headers: getAuthHeaders(),
                     credentials: "same-origin"
                 }
             );
 
-            const result = await response.json();
+            const result = await parseApiResponse(response);
 
-            if (!response.ok || !result.success) {
-                throw new Error(
-                    result.message || "Не удалось загрузить задачи"
-                );
+            if (!Array.isArray(result.tasks)) {
+                throw new Error("Сервер вернул некорректный список задач");
             }
 
-            // Удаляем старые карточки, если они есть.
             dropzones.forEach(zone => {
                 zone.querySelectorAll(".kanban-card").forEach(card => {
                     card.remove();
                 });
             });
 
-            // Создаём карточки непосредственно из JSON.
             result.tasks.forEach(task => {
                 const targetZone = document.querySelector(
                     `.kanban-dropzone[data-status="${task.status}"]`

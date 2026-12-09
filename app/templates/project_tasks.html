@@ -183,6 +183,8 @@
 {% block scripts %}
 
 <script>
+    window.apiToken = {{ session.get("api_token", "") | tojson }};
+
     window.taskStatusUrlTemplate =
         "{{ url_for('workspace.update_task_status_api', task_id=0) }}";
 
